@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Advanced Todo Card </title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: linear-gradient(145deg, #e9eef3 0%, #dfe4ea 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, sans-serif;
+      padding: 1.5rem;
+      margin: 0;
+    }
+
+    .card-wrapper {
+      width: 100%;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    /* Main card */
+    article[data-testid="test-todo-card"] {
+      background: #ffffff;
+      border-radius: 2rem;
+      box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.12);
+      transition: all 0.2s ease;
+      overflow: hidden;
+      border: 1px solid rgba(166, 188, 210, 0.3);
+    }
+
+    /* Priority indicator (left border accent) */
+    .priority-indicator {
+      position: relative;
+    }
+    .priority-indicator::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 6px;
+      background: #cc7b00;
+      transition: background 0.2s;
+    }
+    .priority-indicator[data-priority="high"]::before { background: #bc3900; }
+    .priority-indicator[data-priority="medium"]::before { background: #cc7b00; }
+    .priority-indicator[data-priority="low"]::before { background: #2b7e3a; }
+
+    .card-content {
+      padding: 1.5rem;
+      transition: all 0.2s;
+    }
+
+    /* Header */
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .title-status-group {
+      flex: 1;
+    }
+
+    .task-title {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      background: linear-gradient(135deg, #1F2B3C, #2C3E50);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      word-break: break-word;
+      transition: all 0.2s;
+    }
+
+    .task-title.completed {
+      text-decoration: line-through;
+      text-decoration-thickness: 2px;
+      color: #8c9aa8;
+      background: none;
+      -webkit-background-clip: unset;
+      color: #6c7a8a;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      align-items: center;
+      margin-top: 0.5rem;
+    }
+
+    .status-badge, .priority-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0.3rem 0.85rem;
+      border-radius: 100px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .status-badge[data-status="done"] { background: #e0f2e9; color: #1f6e43; }
+    .status-badge[data-status="pending"] { background: #fff0db; color: #b45f1b; }
+    .status-badge[data-status="in-progress"] { background: #e3f0fc; color: #1e6f9f; }
+
+    .priority-badge[data-priority="high"] { background: #ffe6e5; color: #bc3900; }
+    .priority-badge[data-priority="medium"] { background: #fff0db; color: #cc7b00; }
+    .priority-badge[data-priority="low"] { background: #e6f4ea; color: #2b7e3a; }
+
+    /* Description collapsible */
+    .description-wrapper {
+      margin: 1rem 0;
+    }
+    .description-text {
+      font-size: 0.95rem;
+      line-height: 1.45;
+      color: #2c3e44;
+      background: #fafcff;
+      padding: 0.75rem 1rem;
+      border-radius: 1rem;
+      border-left: 3px solid #8db5d6;
+    }
+    .collapsible-section {
+      overflow: hidden;
+      transition: max-height 0.25s ease-out;
+    }
+    .collapsible-section.collapsed {
+      max-height: 80px;
+    }
+    .expand-toggle {
+      background: none;
+      border: none;
+      color: #2c7da0;
+      font-weight: 600;
+      font-size: 0.8rem;
+      margin-top: 0.5rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: inherit;
+    }
+
+    /* Due meta & overdue */
+    .due-meta {
+      background: #f8fafd;
+      border-radius: 1.25rem;
+      padding: 0.85rem 1rem;
+      margin-bottom: 1.2rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.75rem;
+    }
+    .overdue-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #ffe8e6;
+      color: #c7371f;
+      padding: 0.2rem 0.7rem;
+      border-radius: 40px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .time-remaining {
+      background: #eef2fa;
+      padding: 0.25rem 0.85rem;
+      border-radius: 40px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #1f6392;
+    }
+    .time-remaining.overdue { background: #ffe8e6; color: #c7371f; }
+
+    /* Status control dropdown */
+    .status-control-row {
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .status-control-row label {
+      font-weight: 500;
+      font-size: 0.85rem;
+      color: #2c3e50;
+    }
+    select[data-testid="test-todo-status-control"] {
+      padding: 0.4rem 0.8rem;
+      border-radius: 2rem;
+      border: 1px solid #cbd5e1;
+      background: white;
+      font-weight: 500;
+      font-family: inherit;
+    }
+
+    /* Tags */
+    .tags-section {
+      margin-bottom: 1.2rem;
+    }
+    .tags-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      list-style: none;
+    }
+    .tag-chip {
+      background: #eef2fa;
+      padding: 0.3rem 0.9rem;
+      border-radius: 40px;
+      font-size: 0.75rem;
+    }
+
+    /* Checkbox row */
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+      background: #f9fbfe;
+      padding: 0.6rem 1rem;
+      border-radius: 1.5rem;
+    }
+
+    /* Edit form */
+    .edit-form {
+      background: #fefefe;
+      padding: 1rem 0;
+      border-top: 1px solid #e6edf4;
+      margin-top: 0.5rem;
+    }
+    .form-group {
+      margin-bottom: 1rem;
+    }
+    .form-group label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.8rem;
+      margin-bottom: 0.3rem;
+      color: #1f3a4b;
+    }
+    .form-group input, .form-group textarea, .form-group select {
+      width: 100%;
+      padding: 0.6rem;
+      border-radius: 1rem;
+      border: 1px solid #cbd5e1;
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+    .edit-actions {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: flex-end;
+      margin-top: 1rem;
+    }
+    .edit-actions button {
+      padding: 0.5rem 1.2rem;
+      border-radius: 2rem;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 1rem;
+      justify-content: flex-end;
+      border-top: 1px solid #e6edf4;
+      padding-top: 1.25rem;
+    }
+    .action-btn {
+      background: transparent;
+      border: none;
+      padding: 0.5rem 1.2rem;
+      border-radius: 2rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .edit-btn { background: #edf2f9; color: #2c6280; }
+    .delete-btn { background: #fee9e7; color: #bc3f2e; }
+
+    @media (max-width: 480px) {
+      .card-content { padding: 1rem; }
+      .due-meta { flex-direction: column; }
+      .action-buttons { justify-content: stretch; }
+      .action-btn { flex: 1; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+<div class="card-wrapper">
+  <article data-testid="test-todo-card" class="priority-indicator" id="priorityIndicatorElem" data-priority="high" role="region" aria-label="Task card">
+    <div class="card-content">
+      <!-- VIEW MODE (normal display) -->
+      <div id="viewMode">
+        <div class="card-header">
+          <div class="title-status-group">
+            <h2 class="task-title" data-testid="test-todo-title" id="taskTitleDisplay">Complete TraveLite documentation</h2>
+            <div class="badge-row">
+              <span data-testid="test-todo-status" class="status-badge" id="statusBadge" data-status="in-progress">⚡ In Progress</span>
+              <span data-testid="test-todo-priority" class="priority-badge" id="priorityBadge" data-priority="high">🔥 High</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Description with expand/collapse -->
+        <div class="description-wrapper">
+          <div data-testid="test-todo-collapsible-section" id="collapsibleSection" class="collapsible-section collapsed">
+            <p data-testid="test-todo-description" class="description-text" id="descDisplay">Tabulate the Guest, Customer, and Vendor pages and features with detailed breakdown and integration notes.</p>
+          </div>
+          <button class="expand-toggle" data-testid="test-todo-expand-toggle" id="expandToggleBtn" aria-expanded="false" aria-controls="collapsibleSection">▶ Expand</button>
+        </div>
+
+        <!-- Due meta + overdue indicator -->
+        <div class="due-meta">
+          <div class="due-date">
+            <span>📅</span>
+            <time data-testid="test-todo-due-date" id="dueDateElement" datetime="2026-04-20T18:00:00.000Z">Due Apr 20, 2026</time>
+          </div>
+          <div>
+            <span class="time-remaining" id="timeRemainingBox" data-testid="test-todo-time-remaining" aria-live="polite">--</span>
+            <span data-testid="test-todo-overdue-indicator" id="overdueIndicator" style="display: none;" class="overdue-indicator">⚠️ Overdue</span>
+          </div>
+        </div>
+
+        <!-- Status Control Dropdown -->
+        <div class="status-control-row">
+          <label for="statusControl">Task Status:</label>
+          <select id="statusControl" data-testid="test-todo-status-control" aria-label="Task status">
+            <option value="pending">Pending</option>
+            <option value="in-progress" selected>In Progress</option>
+            <option value="done">Done</option>
+          </select>
+        </div>
+
+        <!-- Tags -->
+        <div class="tags-section">
+          <div class="tags-label">🏷️ Categories</div>
+          <ul class="tags-list" data-testid="test-todo-tags">
+            <li class="tag-chip" data-testid="test-todo-tag-work">💼 Work</li>
+            <li class="tag-chip" data-testid="test-todo-tag-urgent">⚠️ Urgent</li>
+            <li class="tag-chip">🎨 Design</li>
+          </ul>
+        </div>
+
+        <!-- Checkbox -->
+        <div class="checkbox-row">
+          <input type="checkbox" id="completeToggle" data-testid="test-todo-complete-toggle" aria-label="Mark as completed" />
+          <label for="completeToggle">Mark as completed</label>
+        </div>
+
+        <!-- Action buttons -->
+        <div class="action-buttons">
+          <button class="action-btn edit-btn" data-testid="test-todo-edit-button" id="editBtn">✏️ Edit</button>
+          <button class="action-btn delete-btn" data-testid="test-todo-delete-button" id="deleteBtn">🗑️ Delete</button>
+        </div>
+      </div>
+
+      <!-- EDIT MODE (hidden initially) -->
+      <div id="editMode" style="display: none;">
+        <form data-testid="test-todo-edit-form" id="editForm">
+          <div class="form-group">
+            <label for="editTitle">Title</label>
+            <input type="text" id="editTitle" data-testid="test-todo-edit-title-input" value="Complete TraveLite documentation" />
+          </div>
+          <div class="form-group">
+            <label for="editDesc">Description</label>
+            <textarea id="editDesc" data-testid="test-todo-edit-description-input" rows="3">Tabulate the Guest, Customer, and Vendor pages and features with detailed breakdown and integration notes.</textarea>
+          </div>
+          <div class="form-group">
+            <label for="editPriority">Priority</label>
+            <select id="editPriority" data-testid="test-todo-edit-priority-select">
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high" selected>High</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="editDueDate">Due Date</label>
+            <input type="datetime-local" id="editDueDate" data-testid="test-todo-edit-due-date-input" value="2026-04-20T18:00" />
+          </div>
+          <div class="edit-actions">
+            <button type="button" data-testid="test-todo-cancel-button" id="cancelBtn">Cancel</button>
+            <button type="button" data-testid="test-todo-save-button" id="saveBtn">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </article>
+</div>
+
+<script>
+  (function() {
+    // ---------- STATE ----------
+    let taskData = {
+      title: "Complete TraveLite documentation",
+      description: "Tabulate the Guest, Customer, and Vendor pages and features with detailed breakdown and integration notes.",
+      priority: "high",     // low, medium, high
+      dueDate: new Date(Date.UTC(2026, 3, 20, 18, 0, 0)), // April 20 2026 18:00 UTC
+      status: "in-progress", // pending, in-progress, done
+    };
+
+    // DOM elements
+    const viewDiv = document.getElementById('viewMode');
+    const editDiv = document.getElementById('editMode');
+    const editBtn = document.getElementById('editBtn');
+    const deleteBtn = document.getElementById('deleteBtn');
+    const cancelBtn = document.getElementById('cancelBtn');
+    const saveBtn = document.getElementById('saveBtn');
+    const taskTitleDisplay = document.getElementById('taskTitleDisplay');
+    const descDisplay = document.getElementById('descDisplay');
+    const statusBadge = document.getElementById('statusBadge');
+    const priorityBadge = document.getElementById('priorityBadge');
+    const dueDateElement = document.getElementById('dueDateElement');
+    const timeRemainingSpan = document.getElementById('timeRemainingBox');
+    const overdueIndicatorSpan = document.getElementById('overdueIndicator');
+    const completeCheckbox = document.getElementById('completeToggle');
+    const statusControl = document.getElementById('statusControl');
+    const priorityIndicatorElem = document.getElementById('priorityIndicatorElem');
+    
+    // Edit inputs
+    const editTitleInput = document.getElementById('editTitle');
+    const editDescInput = document.getElementById('editDesc');
+    const editPrioritySelect = document.getElementById('editPriority');
+    const editDueDateInput = document.getElementById('editDueDate');
+
+    // Expand/Collapse
+    const collapsibleSection = document.getElementById('collapsibleSection');
+    const expandToggle = document.getElementById('expandToggleBtn');
+    
+    // Helper: format date for display
+    function formatDisplayDate(date) {
+      return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    }
+
+    // Update all UI based on taskData
+    function refreshUI() {
+      // Title + strike
+      taskTitleDisplay.textContent = taskData.title;
+      if (taskData.status === 'done') {
+        taskTitleDisplay.classList.add('completed');
+      } else {
+        taskTitleDisplay.classList.remove('completed');
+      }
+      
+      // Description
+      descDisplay.textContent = taskData.description;
+      // Collapse logic: if description length > 80 chars, enable collapser, else expand fully and hide toggle
+      const isLong = taskData.description.length > 80;
+      if (isLong) {
+        expandToggle.style.display = 'inline-flex';
+        if (!collapsibleSection.classList.contains('collapsed')) {
+          // if expanded keep expanded but set aria
+        } else {
+          // collapsed by default
+        }
+      } else {
+        expandToggle.style.display = 'none';
+        collapsibleSection.classList.remove('collapsed');
+        collapsibleSection.style.maxHeight = 'none';
+        expandToggle.setAttribute('aria-expanded', 'true');
+      }
+      
+      // Status badge & control sync
+      let statusText = "", statusIcon = "";
+      if (taskData.status === 'pending') { statusText = "⏳ Pending"; statusIcon = "pending"; }
+      else if (taskData.status === 'in-progress') { statusText = "⚡ In Progress"; statusIcon = "in-progress"; }
+      else { statusText = "✅ Done"; statusIcon = "done"; }
+      statusBadge.innerHTML = statusText;
+      statusBadge.setAttribute('data-status', statusIcon);
+      statusControl.value = taskData.status;
+      
+      // Priority badge and indicator
+      let priorityLabel = "", priorityIcon = "";
+      if (taskData.priority === 'high') { priorityLabel = "🔥 High"; priorityIcon = "high"; }
+      else if (taskData.priority === 'medium') { priorityLabel = "📊 Medium"; priorityIcon = "medium"; }
+      else { priorityLabel = "🍃 Low"; priorityIcon = "low"; }
+      priorityBadge.innerHTML = priorityLabel;
+      priorityBadge.setAttribute('data-priority', taskData.priority);
+      priorityIndicatorElem.setAttribute('data-priority', taskData.priority);
+      
+      // Due date display
+      dueDateElement.textContent = `Due ${formatDisplayDate(taskData.dueDate)}`;
+      dueDateElement.setAttribute('datetime', taskData.dueDate.toISOString());
+      
+      // Checkbox sync with status
+      completeCheckbox.checked = (taskData.status === 'done');
+      
+      // Update time & overdue
+      updateTimeAndOverdue();
+    }
+    
+    // Time management & overdue logic (updates every 30-60 secs)
+    let timerInterval = null;
+    function computeTimeRemainingText() {
+      if (taskData.status === 'done') return "Completed";
+      const now = new Date();
+      const diffMs = taskData.dueDate.getTime() - now.getTime();
+      const isOverdue = diffMs < 0;
+      if (isOverdue) {
+        const absDiff = Math.abs(diffMs);
+        const seconds = Math.floor(absDiff / 1000);
+        const minutes = Math.floor(seconds / 60);
+        const hours = Math.floor(minutes / 60);
+        const days = Math.floor(hours / 24);
+        if (days > 0) return `Overdue by ${days} day${days !== 1 ? 's' : ''}`;
+        if (hours > 0) return `Overdue by ${hours} hour${hours !== 1 ? 's' : ''}`;
+        if (minutes > 0) return `Overdue by ${minutes} minute${minutes !== 1 ? 's' : ''}`;
+        return "Overdue by few seconds";
+      } else {
+        const seconds = Math.floor(diffMs / 1000);
+        const minutes = Math.floor(seconds / 60);
+        const hours = Math.floor(minutes / 60);
+        const days = Math.floor(hours / 24);
+        if (days > 1) return `Due in ${days} days`;
+        if (days === 1) return "Due tomorrow";
+        if (hours > 0) return `Due in ${hours} hour${hours !== 1 ? 's' : ''}`;
+        if (minutes > 5) return `Due in ${minutes} minutes`;
+        if (minutes > 0) return `Due in ${minutes} minute${minutes !== 1 ? 's' : ''}`;
+        return "Due now!";
+      }
+    }
+    
+    function updateTimeAndOverdue() {
+      if (taskData.status === 'done') {
+        timeRemainingSpan.textContent = "Completed";
+        timeRemainingSpan.classList.remove('overdue');
+        overdueIndicatorSpan.style.display = 'none';
+        return;
+      }
+      const now = new Date();
+      const isOverdue = taskData.dueDate.getTime() - now.getTime() < 0;
+      const text = computeTimeRemainingText();
+      timeRemainingSpan.textContent = text;
+      if (isOverdue) {
+        timeRemainingSpan.classList.add('overdue');
+        overdueIndicatorSpan.style.display = 'inline-flex';
+      } else {
+        timeRemainingSpan.classList.remove('overdue');
+        overdueIndicatorSpan.style.display = 'none';
+      }
+    }
+    
+    function startTimer() {
+      updateTimeAndOverdue();
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => updateTimeAndOverdue(), 35000);
+    }
+    
+    // Status transition logic: sync checkbox, statusControl, statusBadge
+    function setStatus(newStatus) {
+      if (newStatus === taskData.status) return;
+      taskData.status = newStatus;
+      // If status becomes done, checkbox must be checked; if done removed, set to pending (or previous in-progress)
+      if (newStatus === 'done') {
+        completeCheckbox.checked = true;
+      } else {
+        completeCheckbox.checked = false;
+        if (newStatus === 'pending') taskData.status = 'pending';
+        else if (newStatus === 'in-progress') taskData.status = 'in-progress';
+      }
+      refreshUI();
+    }
+    
+    // Event: status control change
+    statusControl.addEventListener('change', (e) => {
+      setStatus(e.target.value);
+    });
+    
+    // Checkbox toggle: if checked => status done; else => pending (or previous non-done)
+    completeCheckbox.addEventListener('change', (e) => {
+      if (e.target.checked) {
+        setStatus('done');
+      } else {
+        // if currently done, revert to pending (or in-progress default)
+        if (taskData.status === 'done') {
+          setStatus('pending');
+        } else {
+          // keep current but ensure consistency
+          refreshUI();
+        }
+      }
+    });
+    
+    // Expand/Collapse logic
+    function updateCollapseState() {
+      const isCollapsed = collapsibleSection.classList.contains('collapsed');
+      if (isCollapsed) {
+        collapsibleSection.style.maxHeight = collapsibleSection.scrollHeight + "px";
+        collapsibleSection.classList.remove('collapsed');
+        expandToggle.innerHTML = '▼ Collapse';
+        expandToggle.setAttribute('aria-expanded', 'true');
+      } else {
+        collapsibleSection.style.maxHeight = "80px";
+        collapsibleSection.classList.add('collapsed');
+        expandToggle.innerHTML = '▶ Expand';
+        expandToggle.setAttribute('aria-expanded', 'false');
+      }
+    }
+    expandToggle.addEventListener('click', updateCollapseState);
+    // initial max-height for collapsed
+    collapsibleSection.style.maxHeight = "80px";
+    expandToggle.setAttribute('aria-expanded', 'false');
+    
+    // Edit mode logic
+    let previousState = null;
+    function enterEditMode() {
+      // store current values
+      editTitleInput.value = taskData.title;
+      editDescInput.value = taskData.description;
+      editPrioritySelect.value = taskData.priority;
+      const localDue = new Date(taskData.dueDate);
+      const offset = localDue.getTimezoneOffset();
+      const localISO = new Date(localDue.getTime() - offset * 60000).toISOString().slice(0, 16);
+      editDueDateInput.value = localISO;
+      
+      viewDiv.style.display = 'none';
+      editDiv.style.display = 'block';
+      // focus first input
+      editTitleInput.focus();
+    }
+    
+    function exitEditMode(cancel = false) {
+      if (!cancel) {
+        // Save changes
+        taskData.title = editTitleInput.value.trim() || "Untitled";
+        taskData.description = editDescInput.value.trim() || "No description";
+        taskData.priority = editPrioritySelect.value;
+        const newDueLocal = new Date(editDueDateInput.value);
+        if (!isNaN(newDueLocal.getTime())) {
+          // convert local to UTC preserving
+          const utcDue = new Date(Date.UTC(newDueLocal.getFullYear(), newDueLocal.getMonth(), newDueLocal.getDate(), newDueLocal.getHours(), newDueLocal.getMinutes()));
+          taskData.dueDate = utcDue;
+        }
+        // Status remains, but refresh UI
+        refreshUI();
+        // If description length changed, re-evaluate collapsible
+        if (taskData.description.length <= 80 && expandToggle.style.display !== 'none') {
+          collapsibleSection.classList.remove('collapsed');
+          collapsibleSection.style.maxHeight = 'none';
+          expandToggle.style.display = 'none';
+        } else if (taskData.description.length > 80 && expandToggle.style.display === 'none') {
+          expandToggle.style.display = 'inline-flex';
+          collapsibleSection.style.maxHeight = "80px";
+          collapsibleSection.classList.add('collapsed');
+        }
+      }
+      viewDiv.style.display = 'block';
+      editDiv.style.display = 'none';
+      editBtn.focus(); // return focus to edit button
+    }
+    
+    editBtn.addEventListener('click', enterEditMode);
+    cancelBtn.addEventListener('click', () => exitEditMode(true));
+    saveBtn.addEventListener('click', () => exitEditMode(false));
+    
+    // Delete button (console log + optional removal)
+    deleteBtn.addEventListener('click', () => {
+      console.log('Delete clicked!');
+    });
+    
+    // initial refresh
+    refreshUI();
+    startTimer();
+    
+    // Adjust expand/collapse on window resize (for max-height)
+    window.addEventListener('resize', () => {
+      if (!collapsibleSection.classList.contains('collapsed')) {
+        collapsibleSection.style.maxHeight = collapsibleSection.scrollHeight + "px";
+      }
+    });
+    
+    // Accessible: trap focus inside edit mode (bonus)
+    const focusableElements = 'button, input, textarea, select';
+    editDiv.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        exitEditMode(true);
+        e.preventDefault();
+      }
+    });
+  })();
+</script>
+</body>
+</html>
